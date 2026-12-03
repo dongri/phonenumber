@@ -399,3 +399,24 @@ func TestGetISO3166ByMobileNumber(t *testing.T) {
 		})
 	}
 }
+
+// Parse must accept its own output, including for countries whose national
+// numbers start with 0 after the country code.
+func TestParseIdempotentKeepsLeadingZero(t *testing.T) {
+	tests := []struct{ number, country, want string }{
+		{"05555555", "GA", "24105555555"},
+		{"055555555", "CG", "242055555555"},
+		{"0505555555", "CI", "2250505555555"},
+		{"0555555555", "CI", "2250555555555"},
+	}
+	for _, tt := range tests {
+		got := Parse(tt.number, tt.country)
+		if got != tt.want {
+			t.Errorf("Parse(%q, %q) = %q, want %q", tt.number, tt.country, got, tt.want)
+			continue
+		}
+		if again := Parse(got, tt.country); again != got {
+			t.Errorf("Parse(%q, %q) = %q, want %q (not idempotent)", got, tt.country, again, got)
+		}
+	}
+}
