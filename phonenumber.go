@@ -84,8 +84,12 @@ func parseInternal(number string, country string, landLineInclude bool) string {
 	// A single leading 0 is a national trunk prefix. 00 is an international prefix.
 	national := strings.HasPrefix(number, "0") && !strings.HasPrefix(number, "00")
 
+	// Gabon, Ivory Coast and Congo numbers keep their leading 0 after the
+	// country code, so it must not be treated as a trunk prefix there.
+	keepsZero := indexOfString(iso3166.Alpha3, []string{"GAB", "CIV", "COG"}) != -1
+
 	// if number starts with country code and includes leading zero, remove the leading zero
-	if strings.HasPrefix(number, iso3166.CountryCode) {
+	if !keepsZero && strings.HasPrefix(number, iso3166.CountryCode) {
 		withoutCountryCode := strings.Replace(number, iso3166.CountryCode, "", 1)
 		if strings.HasPrefix(withoutCountryCode, "0") {
 			withoutCountryCode = strings.Replace(withoutCountryCode, "0", "", 1)
@@ -93,7 +97,7 @@ func parseInternal(number string, country string, landLineInclude bool) string {
 		number = iso3166.CountryCode + withoutCountryCode
 	}
 
-	if indexOfString(iso3166.Alpha3, []string{"GAB", "CIV", "COG"}) == -1 {
+	if !keepsZero {
 		number = leadZeroRegexp.ReplaceAllString(number, "")
 	}
 
